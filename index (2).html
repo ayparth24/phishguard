@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05070a">
+<meta name="description" content="PhishGuard - fake aur lookalike domain pakadne wala tool. Naam ka check offline, site check live blocklists se.">
+<title>PhishGuard, fake domain pakdo</title>
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="grid-bg" aria-hidden="true"></div>
+
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="44" height="44">
+          <defs>
+            <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#39ff88"/>
+              <stop offset="1" stop-color="#00e5ff"/>
+            </linearGradient>
+          </defs>
+          <path d="M32 4 8 12v20c0 14 10 24 24 28 14-4 24-14 24-28V12L32 4z" fill="none" stroke="url(#lg)" stroke-width="3.4" stroke-linejoin="round"/>
+          <path d="M38 19v18a8 8 0 1 1-16 0v-9" fill="none" stroke="url(#lg)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M22 28l4.2 4.2" fill="none" stroke="url(#lg)" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <div>
+        <h1>PhishGuard</h1>
+        <p class="tag">Fake domain pakdo, link kholne se pehle</p>
+      </div>
+    </div>
+    <span class="pill" id="verPill">v1.0.3</span>
+  </header>
+
+  <div id="updateBar" class="updatebar" hidden></div>
+
+  <nav class="tabs" id="tabs" role="tablist">
+    <button class="tab on" data-tab="check" role="tab">Check</button>
+    <button class="tab" data-tab="batch" role="tab">Batch</button>
+    <button class="tab" data-tab="learn" role="tab">Seekho</button>
+    <button class="tab" data-tab="about" role="tab">About</button>
+  </nav>
+
+  <!-- ================= CHECK ================= -->
+  <section class="pane" id="pane-check">
+    <div class="card inputcard">
+      <label for="q">Domain ya poora link</label>
+      <div class="inputrow">
+        <input id="q" type="text" inputmode="url" autocomplete="off" autocapitalize="off"
+               spellcheck="false" placeholder="paytm-kyc.xyz/login">
+        <button id="pasteBtn" class="ghost" type="button" title="Clipboard se paste">Paste</button>
+      </div>
+      <button id="checkBtn" class="primary" type="button">Check karo</button>
+      <div class="examples" id="examples"></div>
+    </div>
+    <div id="result"></div>
+  </section>
+
+  <!-- ================= BATCH ================= -->
+  <section class="pane" id="pane-batch" hidden>
+    <div class="card">
+      <label for="batchIn">Ek line me ek link (max 50)</label>
+      <textarea id="batchIn" rows="7" spellcheck="false" placeholder="paytm-kyc.xyz&#10;arnazon.in&#10;google.com&#10;sbi-yono.top/verify"></textarea>
+      <div class="btnrow">
+        <button id="batchBtn" class="primary" type="button">Sab check karo</button>
+        <button id="batchClear" class="ghost" type="button">Clear</button>
+        <button id="batchCopy" class="ghost" type="button">Copy report</button>
+      </div>
+    </div>
+    <div id="batchOut"></div>
+  </section>
+
+  <!-- ================= SEEKHO ================= -->
+  <section class="pane" id="pane-learn" hidden>
+    <p class="lead">Phishing link kaise banaya jata hai, 6 tarike. Har card ke saath ek asli example hai, "Try karo" dabao aur PhishGuard ko pakadte dekho.</p>
+    <div id="learnList"></div>
+  </section>
+
+  <!-- ================= ABOUT ================= -->
+  <section class="pane" id="pane-about" hidden>
+    <div class="card">
+      <h2>Ye kya karta hai</h2>
+      <p>Link ya domain daalo. App turant do cheezein karta hai. Pehla, <b>naam ka check</b>: spelling, chhupe hue characters, TLD, subdomain aur URL structure dekh kar batata hai ki ye kisi jaane-mane brand ka fake domain lag raha hai ya nahi. Ye poora hissa offline chalta hai.</p>
+      <p>Doosra, <b>live check</b>: wahi waqt app 4 public sources se poochta hai ki domain live hai ya nahi, kisi blocklist par hai ya nahi, aur kitna purana hai. Dono milkar <b>Trust Point</b> banta hai, 100 me se ek number.</p>
+    </div>
+
+    <div class="card">
+      <h2>Trust Point kaise banta hai</h2>
+      <div class="kv">
+        <div><span>Naam ka check</span><b>60 points</b></div>
+        <div><span>Cloudflare blocklist</span><b>20 points</b></div>
+        <div><span>OpenPhish feed</span><b>10 points</b></div>
+        <div><span>Domain age</span><b>5 points</b></div>
+        <div><span>Site live</span><b>5 points</b></div>
+      </div>
+      <p class="fine" style="margin-top:10px">85+ matlab bharosa kar sakte ho, 65-84 theek, 40-64 dhyan se, 40 se neeche bharosa mat karo. Blocklist par hit mile to score seedha 10 par aa jaata hai, aur brand jaisa nakli naam kabhi 35 se upar nahi jaata.</p>
+    </div>
+
+    <div class="card">
+      <h2>Live check ke sources</h2>
+      <div class="kv">
+        <div><span>DNS (Cloudflare 1.1.1.1)</span><b>Live hai ya nahi</b></div>
+        <div><span>Cloudflare 1.1.1.2 blocklist</span><b>Malware / phishing</b></div>
+        <div><span>OpenPhish public feed</span><b>Active phishing links</b></div>
+        <div><span>RDAP</span><b>Domain age + registrar</b></div>
+      </div>
+      <p class="fine" style="margin-top:10px">URLhaus (ab API key maangta hai), Google Safe Browsing, PhishTank aur VirusTotal bhi API key maangte hain, isliye app me nahi hain. Is check me sirf domain ka naam bahar jaata hai, na tumhara naam na koi personal data.</p>
+    </div>
+
+    <div class="card warn">
+      <h2>Ye kya nahi kar sakta</h2>
+      <ul class="ticks no">
+        <li>Ye koi guarantee nahi hai. "Saaf" result ka matlab sirf ye hai ki <b>domain ke naam me</b> koi red flag nahi mila aur koi public blocklist par hit nahi aaya. Site ka content safe hai, aisa nahi.</li>
+        <li>Blocklist sirf do public sources ki hai. Koi site kal report hui ho, to ye use nahi jaanta. Paid threat intel app me nahi hai.</li>
+        <li>Trust Point ek score hai, certificate nahi. Naya domain shuru me kam score paayega chahe wo bilkul saaf ho.</li>
+        <li>Page ke andar kya hai (form, OTP maangna, download) ye nahi padhta.</li>
+        <li>Short link (bit.ly jaise) ke peeche ka asli address nahi kholta.</li>
+        <li>HTTPS hona safe hone ka proof nahi. Phishing sites bhi free HTTPS le leti hain.</li>
+        <li>Brand list app ke andar fix hai. Naya brand add karne ke liye app update chahiye.</li>
+        <li>Ye ek shuruaati filter hai, antivirus ya browser ka replacement nahi.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>App</h2>
+      <div class="kv">
+        <div><span>Version</span><b id="aboutVer">1.0.3</b></div>
+        <div><span>Downloads</span><b id="aboutDl">…</b></div>
+        <div><span>Brands in list</span><b id="aboutBrands">…</b></div>
+        <div><span>Naam check</span><b>Offline</b></div>
+      </div>
+      <div class="btnrow">
+        <button id="updateBtn" class="ghost" type="button">Update check karo</button>
+        <a id="repoLink" class="ghost aslink" href="https://github.com/ayparth24/phishguard" target="_blank" rel="noopener">GitHub repo</a>
+      </div>
+      <p class="fine" id="updateMsg"></p>
+    </div>
+
+    <div class="card">
+      <h2>Privacy</h2>
+      <p class="fine">Na login, na analytics, na ads. Tumhare check kiye hue links kahin save nahi hote. Naam ka check poora phone me hota hai. Har check par domain ka naam Cloudflare, OpenPhish aur RDAP tak jaata hai, sirf domain ka naam, na tumhara naam na koi personal data. Internet na ho to sirf naam ka hissa chalta hai.</p>
+    </div>
+
+    <p class="made">Banaya Parth ke liye · <span id="footVer">v1.0.3</span></p>
+  </section>
+
+  <footer class="foot">
+    <span class="dot"></span> Naam check offline · live check har baar (sirf domain naam)
+  </footer>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
