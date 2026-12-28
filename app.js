@@ -2,7 +2,7 @@
 (function (global) {
   'use strict';
 
-  var APP_VERSION = '1.0.1';
+  var APP_VERSION = '1.0.2';
   var REPO = 'ayparth24/phishguard';
 
   /* ---------------- brand table (label, aliases, official domains) ---------------- */
@@ -637,6 +637,148 @@
 
   function ptsClass(p) { return p >= 25 ? 'hi' : (p >= 10 ? 'mid' : 'lo'); }
 
+  /* ---------------- Trust Point: one overall score out of 100 ---------------- */
+  var currentResult = null;
+  var lastLive = null;
+
+  function trustOf(r) {
+    var risk = Math.min(r.score, 100);
+    var namePts = Math.round(60 * (1 - risk / 100));
+    var parts = [{ k: 'Naam ka check', p: namePts, m: 60, s: 'done' }];
+    var full = !!(lastLive && lastLive.for === r.host && lastLive.state === 'done');
+    var total = namePts, max = 60;
+
+    if (full) {
+      var bp = lastLive.blocked ? 0 : 20;
+      var fp = lastLive.feed ? 0 : 10;
+      var ap = lastLive.ageDays == null ? 0 : (lastLive.ageDays >= 365 ? 5 : (lastLive.ageDays >= 90 ? 3 : (lastLive.ageDays >= 30 ? 1 : 0)));
+      var lp = lastLive.resolves ? 5 : 0;
+      parts.push({ k: 'Blocklist', p: bp, m: 20, s: bp ? 'done' : 'done' });
+      parts.push({ k: 'Phishing feed', p: fp, m: 10, s: 'done' });
+      parts.push({ k: 'Domain age', p: ap, m: 5, s: 'done' });
+      parts.push({ k: 'Site live', p: lp, m: 5, s: 'done' });
+      total = namePts + bp + fp + ap + lp;
+      max = 100;
+    } else {
+      parts.push({ k: 'Blocklist', p: 0, m: 20, s: 'todo' });
+      parts.push({ k: 'Phishing feed', p: 0, m: 10, s: 'todo' });
+      parts.push({ k: 'Domain age', p: 0, m: 5, s: 'todo' });
+      parts.push({ k: 'Site live', p: 0, m: 5, s: 'todo' });
+    }
+
+    var score = Math.round(total / max * 100);
+
+    /* hard caps: a lookalike name cannot score high just because nobody reported it yet */
+    if (full && lastLive.blocked) score = Math.min(score, 10);
+    else if (full && lastLive.feed) score = Math.min(score, 20);
+    if (risk >= 45) score = Math.min(score, 35);
+    else if (risk >= 20) score = Math.min(score, 60);
+
+    return { score: Math.max(0, Math.min(100, score)), parts: parts, full: full };
+  }
+
+  function trustBand(n) {
+    if (n >= 85) return { key: 'green', color: 'var(--neon)', label: 'Bharosa kar sakte ho', sub: 'Naam saaf hai aur koi public blocklist par hit nahi.' };
+    if (n >= 65) return { key: 'green', color: 'var(--neon)', label: 'Theek hai', sub: 'Bada red flag nahi mila, par soch samajh kar kholo.' };
+    if (n >= 40) return { key: 'amber', color: 'var(--amber)', label: 'Dhyan se', sub: 'Kuch cheezein theek nahi hain. Login ya payment se pehle dobara socho.' };
+    return { key: 'red', color: 'var(--red)', label: 'Bharosa mat karo', sub: 'Kaafi red flags hain. Is link par login ya paisa mat daalo.' };
+  }
+
+  function alertOf(r) {
+    var t = trustOf(r);
+    var live = (lastLive && lastLive.for === r.host && lastLive.state === 'done') ? lastLive : null;
+    var running = (lastLive && lastLive.for === r.host && lastLive.state === 'running');
+    var top = r.findings.filter(function (f) { return !f.good; })[0];
+    var topText = top ? top.title.replace(/<[^>]+>/g, '') : '';
+
+    if (live && live.blocked) {
+      return { k: 'red', title: 'Ruk jao! Ye domain blocklist par hai', sub: 'Cloudflare ke malware/phishing blocklist par mila hai. Login, OTP ya paisa mat daalo.' };
+    }
+    if (live && live.feed) {
+      return { k: 'red', title: 'Ruk jao! Ye link active phishing list me hai', sub: 'OpenPhish ke live phishing feed me mila hai. Is link ko kholo hi na.' };
+    }
+    if (r.score >= 45) {
+      return {
+        k: 'red',
+        title: r.brand ? 'Ruk jao! Ye ' + r.brand + ' ka nakli domain lag raha hai' : 'Ruk jao! Ye link phishing lag raha hai',
+        sub: topText ? topText + '. Poori detail neeche hai.' : 'Domain ke naam me saaf red flags hain.'
+      };
+    }
+    if (r.score >= 20) {
+      return { k: 'amber', title: 'Thoda sus hai, dhyan se kholo', sub: topText ? topText + '. Khud confirm karke hi kholo.' : 'Kuch signals theek nahi hain.' };
+    }
+    if (!live && running) {
+      return { k: 'amber', title: 'Live check chal raha hai…', sub: 'Naam saaf lag raha hai. Blocklist, phishing feed aur domain age check ho rahe hain.' };
+    }
+    if (t.score < 65) {
+      return { k: 'amber', title: 'Thoda sus lag raha hai, dhyan se', sub: 'Blocklist par hit nahi, par domain naya hai ya live nahi hai. Login ya payment se pehle soch lo.' };
+    }
+    return { k: 'green', title: 'Sab saaf hai, bharosa kar sakte ho', sub: 'Naam, blocklist aur domain age, sab theek nikle. Aaram se kholo, bas OTP aur password kisi ko mat batana.' };
+  }
+
+  function alertIcon(k) {
+    if (k === 'red') return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 21h20L12 3z"/><path d="M12 9v5"/><circle cx="12" cy="18" r=".6" fill="currentColor"/></svg>';
+    if (k === 'amber') return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v6"/><circle cx="12" cy="16.5" r=".7" fill="currentColor"/></svg>';
+    return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.6 2.6L16 9.6"/></svg>';
+  }
+
+  function alertHtml(r) {
+    var a = alertOf(r);
+    return '<div class="alert ' + a.k + '" id="alertBox">' +
+      '<div class="aicon">' + alertIcon(a.k) + '</div>' +
+      '<div class="atext"><p class="atitle">' + esc(a.title) + '</p><p class="asub">' + esc(a.sub) + '</p></div>' +
+      '</div>';
+  }
+
+  function repaintTop(host) {
+    if (!currentResult || currentResult.host !== host) return;
+    var ab = document.getElementById('alertBox');
+    if (ab) ab.outerHTML = alertHtml(currentResult);
+    var tc = document.getElementById('trustCard');
+    if (tc) tc.outerHTML = trustCardHtml(currentResult);
+  }
+
+  function trustCardHtml(r) {
+    var t = trustOf(r);
+    var b = trustBand(t.score);
+    var st = (lastLive && lastLive.for === r.host) ? lastLive.state : 'idle';
+    var chip = st === 'done'
+      ? '<span class="tchip ok"><span class="pulse"></span>Live check ho gaya</span>'
+      : (st === 'running'
+        ? '<span class="tchip run"><span class="pulse"></span>Live check chal raha hai…</span>'
+        : (st === 'failed'
+          ? '<span class="tchip bad">Live check nahi hua</span>'
+          : '<span class="tchip dim">Live check shuru ho raha hai…</span>'));
+
+    var html = '<div class="trustcard ' + b.key + (st === 'running' ? ' running' : '') + '" id="trustCard">' +
+      '<div class="thead">' +
+        '<div class="tring" style="--p:' + t.score + ';--c:' + b.color + '"><b>' + t.score + '</b><i>/100</i></div>' +
+        '<div class="ttext">' +
+          '<p class="tlabel">Trust Point</p>' +
+          '<p class="tband" style="color:' + b.color + '">' + esc(b.label) + '</p>' +
+          '<p class="tsub">' + esc(b.sub) + '</p>' +
+          chip +
+        '</div>' +
+      '</div>' +
+      '<div class="tparts">';
+    t.parts.forEach(function (p) {
+      var pct = Math.round(p.p / p.m * 100);
+      var cls = p.s === 'todo' ? 'todo' : (pct >= 70 ? 'green' : (pct >= 40 ? 'amber' : 'red'));
+      html += '<div class="tpart ' + cls + '"><span class="tn"><i class="td"></i>' + esc(p.k) + '</span>' +
+        '<span class="tbar"><span style="width:' + (p.s === 'todo' ? 0 : pct) + '%"></span></span>' +
+        '<span class="tp">' + (p.s === 'todo' ? (st === 'running' ? '…' : 'baaki') : p.p + '/' + p.m) + '</span></div>';
+    });
+    html += '</div>';
+    if (st === 'failed') {
+      html += '<button class="ghost tcta" id="trustBtn" type="button">Dobara site check karo</button>';
+    }
+    html += '<p class="tnote">' + (t.full
+      ? 'Naam ka check (60) + blocklist (20) + phishing feed (10) + domain age (5) + site live (5). Ye safety ka proof nahi hai.'
+      : 'Abhi sirf naam ka check hua hai. Live check ke baad blocklist, phishing feed, domain age aur site live bhi jud jaate hain.') + '</p>' +
+      '</div>';
+    return html;
+  }
+
   function render(r) {
     var box = $('#result');
     if (!r.ok) {
@@ -649,7 +791,8 @@
     var badgeCls = v.key === 'red' ? 'b-red' : (v.key === 'amber' ? 'b-amber' : 'b-green');
     var flags = bad.length ? bad.length + ' red flag' + (bad.length > 1 ? 's' : '') : '0 red flags';
 
-    var html = '';
+    currentResult = r;
+    var html = alertHtml(r) + trustCardHtml(r);
     html += '<div class="verdict ' + v.key + '">' +
       '<div class="vhead">' +
         '<div class="ring" style="--p:' + r.score + ';--c:' + v.color + '"><b>' + r.score + '</b><i>RISK</i></div>' +
@@ -714,6 +857,8 @@
       copy(txt, this);
     });
     $('#liveBtn').addEventListener('click', function () { siteCheck(r.host, r.registrable || r.host, $('#liveOut'), this); });
+    /* Trust Point: score bharosa check karte hi, site check khud chal jaata hai */
+    siteCheck(r.host, r.registrable || r.host, $('#liveOut'), $('#liveBtn'));
   }
 
   function copy(txt, btn) {
@@ -785,9 +930,11 @@
   }
 
   function siteCheck(host, registrable, out, btn) {
-    btn.disabled = true;
-    out.innerHTML = '<div class="dnsbox">Public sources se poochh raha hoon: DNS, Cloudflare blocklist, OpenPhish, RDAP…</div>';
-    var R = {}, hard = false, soft = false;
+    if (btn) btn.disabled = true;
+    lastLive = { for: host, state: 'running' };
+    repaintTop(host);
+    if (out) out.innerHTML = '<div class="dnsbox">Public sources se poochh raha hoon: DNS, Cloudflare blocklist, OpenPhish, RDAP…</div>';
+    var R = {}, hard = false, soft = false, ageDays = null;
 
     var p1 = doh('cloudflare-dns.com', host, 'A').then(function (j) {
       var ips = answersOf(j).map(function (a) { return a.data; }).filter(function (d) { return d !== '0.0.0.0'; });
@@ -811,6 +958,7 @@
       if (!d || !d.registered) { R.age = { s: 'na', k: 'Domain age nahi mila', v: 'RDAP me entry nahi' }; return; }
       var t = new Date(d.registered).getTime();
       var days = Math.floor((Date.now() - t) / 86400000);
+      ageDays = days;
       var label = days < 1 ? 'aaj register hua' : (days < 60 ? days + ' din purana' : (Math.floor(days / 365) >= 1 ? Math.floor(days / 365) + ' saal purana' : days + ' din purana'));
       var dateStr = new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
       if (days < 30) soft = true;
@@ -818,7 +966,19 @@
     }).catch(function () { R.age = { s: 'na', k: 'Domain age check fail hua', v: 'is TLD ka RDAP nahi khula' }; });
 
     Promise.all([p1, p2, p3, p4]).then(function () {
-      btn.disabled = false;
+      if (btn) btn.disabled = false;
+      var ips = R.resolve && R.resolve.s === 'ok';
+      lastLive = {
+        for: host,
+        state: 'done',
+        blocked: !!(R.block && R.block.s === 'bad'),
+        feed: !!(R.feed && R.feed.s === 'bad'),
+        resolves: ips,
+        ageDays: ageDays
+      };
+      var anyOk = !!(R.resolve && R.resolve.s !== 'na') || !!(R.block && R.block.s !== 'na');
+      if (!anyOk) lastLive.state = 'failed';
+      repaintTop(host);
       var order = ['resolve', 'block', 'feed', 'age'];
       var icon = { ok: '✓', warn: '!', bad: '✕', na: '?' };
       var html = '<div class="livebox">';
@@ -842,6 +1002,13 @@
     });
   }
 
+  document.addEventListener('click', function (ev) {
+    if (!ev.target || ev.target.id !== 'trustBtn') return;
+    if (!currentResult) return;
+    var out = document.getElementById('liveOut');
+    siteCheck(currentResult.host, currentResult.registrable || currentResult.host, out, ev.target);
+  });
+
   /* ---------------- batch ---------------- */
   var batchOut = $('#batchOut');
   $('#batchBtn').addEventListener('click', function () {
@@ -861,9 +1028,12 @@
         return;
       }
       var top = x.r.findings.filter(function (f) { return !f.good; })[0];
+      var saved = lastLive; lastLive = null;
+      var tp = trustOf(x.r).score; lastLive = saved;
+      var tb = trustBand(tp);
       html += '<div class="brow"><div><div class="bh">' + esc(x.r.host) + '</div><div class="br">' +
         esc(top ? top.title.replace(/<[^>]+>/g, '') : 'koi red flag nahi') + '</div></div>' +
-        '<div class="bs ' + x.r.verdict.key + '">' + x.r.score + '</div></div>';
+        '<div class="bs ' + tb.key + '">' + tp + '</div></div>';
     });
     html += '</div>';
     batchOut.innerHTML = html;
