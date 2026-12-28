@@ -643,8 +643,7 @@
       el = document.createElement('div');
       el.id = 'pgToast';
       el.className = 'pgtoast';
-      var host = document.querySelector('.inputcard');
-      if (host) host.appendChild(el); else document.body.appendChild(el);
+      document.body.appendChild(el);
     }
     el.textContent = msg;
     el.className = 'pgtoast show' + (bad ? ' bad' : '');
