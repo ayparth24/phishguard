@@ -1,6 +1,6 @@
 {
   "name": "phishguard",
-  "version": "1.0.0",
+  "version": "1.0.4",
   "private": true,
   "description": "Fake and lookalike domain detector - offline phishing link checker (Hindi/Hinglish UI)",
   "scripts": {
