@@ -1,0 +1,8 @@
+{
+  "appId": "com.ayparth24.phishguard",
+  "appName": "PhishGuard",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
