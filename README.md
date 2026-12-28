@@ -7,9 +7,10 @@
 [![Downloads](https://img.shields.io/github/downloads/ayparth24/phishguard/total?style=flat-square)](https://github.com/ayparth24/phishguard/releases)
 
 <p>
-  <img src="shot-1.png" width="30%" alt="Verdict screen">
-  <img src="shot-2.png" width="30%" alt="Findings, checks and domain breakdown">
-  <img src="shot-3.png" width="30%" alt="Batch check">
+  <img src="shot-1.png" width="24%" alt="Verdict screen">
+  <img src="shot-2.png" width="24%" alt="Findings, checks and domain breakdown">
+  <img src="shot-3.png" width="24%" alt="Batch check">
+  <img src="shot-4.png" width="24%" alt="Live site check">
 </p>
 
 ## Try it
@@ -45,14 +46,28 @@ Har finding ka apna score hai, aur total 0-100 risk score teen band me girta hai
 
 Saath me: 6-point checklist (brand/spelling, chhupe characters, TLD, URL structure, keywords, naam ka shape), domain breakdown (host, asli domain, TLD, subdomain, Unicode form), batch mode (50 links ek saath), aur "Seekho" tab jisme 6 attack patterns live example ke saath hain.
 
-Optional **DNS check** button domain ko ek public resolver (Cloudflare) se pooch kar batata hai ki wo abhi resolve hota hai ya nahi. Ye optional hai; baaki sab analysis offline chalta hai.
+## Site check (live, optional)
+
+Naam ka check poora offline hai. "Site check karo" dabane par app domain ka naam 4 public sources se poochta hai, bina kisi API key ke:
+
+| Source | Kya batata hai |
+| --- | --- |
+| Cloudflare DNS (1.1.1.1) | Domain abhi live hai ya nahi, kaunse IP |
+| Cloudflare for Families (1.1.1.2) | Domain malware/phishing blocklist par hai ya nahi |
+| OpenPhish public feed | Domain active phishing links ki list me hai ya nahi |
+| RDAP | Domain kab register hua, kitna purana hai, registrar kaun hai |
+
+Teen natije: blocklist hit (red), naya domain ya live nahi (amber), kuch nahi mila (green). Ye check sirf domain ka naam bahar bhejta hai.
+
+Jo sources browser se nahi chalte, wo app me nahi hain: URLhaus ka API ab Auth-Key maangta hai, aur Google Safe Browsing, PhishTank, VirusTotal, urlscan sab API key maangte hain. Phishing Army aur Quad9 ka CORS browser se block hai. Inke bina jo sach me chalta hai, wahi app me hai, koi dikhawa nahi.
 
 ## Ye kya nahi kar sakta
 
-- Ye **guarantee nahi** hai. "Saaf" ka matlab sirf ye hai ki domain ke **naam** me koi red flag nahi mila, site ka content safe hai aisa nahi.
-- Koi live blocklist ya reputation database nahi hai. Kal report hui site ka pata ise nahi hoga.
+- Ye **guarantee nahi** hai. "Saaf" ka matlab sirf ye hai ki domain ke **naam** me koi red flag nahi mila aur koi public blocklist par hit nahi aaya. Site ka content safe hai, aisa nahi.
+- Blocklist sirf do public sources ki hai (Cloudflare 1.1.1.2 aur OpenPhish). Kal report hui site ka pata ise nahi hoga, aur paid threat intel app me nahi hai.
 - Page ke andar kya hai (form, OTP maangna, download) ye nahi padhta.
 - Short link ke peeche ka asli address nahi kholta.
+- Site check internet ke bina nahi chalta.
 - HTTPS hona safe hone ka proof nahi. Phishing sites bhi free HTTPS le leti hain.
 - Brand list app ke andar fix hai. Naya brand add karne ke liye app update chahiye.
 - Ye shuruaati filter hai, antivirus ya browser ke safety features ka replacement nahi.

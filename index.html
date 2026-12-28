@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#05070a">
-<meta name="description" content="PhishGuard - fake aur lookalike domain pakadne wala offline tool. Link kholne se pehle check karo.">
+<meta name="description" content="PhishGuard - fake aur lookalike domain pakadne wala tool. Naam ka check offline, site check live blocklists se.">
 <title>PhishGuard, fake domain pakdo</title>
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -35,7 +35,7 @@
         <p class="tag">Fake domain pakdo, link kholne se pehle</p>
       </div>
     </div>
-    <span class="pill" id="verPill">v1.0.0</span>
+    <span class="pill" id="verPill">v1.0.1</span>
   </header>
 
   <div id="updateBar" class="updatebar" hidden></div>
@@ -86,17 +86,29 @@
   <section class="pane" id="pane-about" hidden>
     <div class="card">
       <h2>Ye kya karta hai</h2>
-      <p>Link ya domain daalo. PhishGuard naam, spelling, chhupe hue characters, TLD, subdomain aur URL structure dekh kar batata hai ki ye kisi jaane-mane brand ka fake (lookalike) domain lag raha hai ya nahi. Sab kuch tumhare phone me hi chalta hai, koi data kisi server pe nahi jaata.</p>
+      <p>Do hisse hain. Pehla, <b>naam ka check</b>: link ya domain daalo aur PhishGuard naam, spelling, chhupe hue characters, TLD, subdomain aur URL structure dekh kar batata hai ki ye kisi jaane-mane brand ka fake domain lag raha hai ya nahi. Ye poora hissa offline chalta hai.</p>
+      <p>Doosra, <b>site check</b>: result me "Site check karo" dabao to app 4 public sources se poochta hai ki domain live hai ya nahi, kisi blocklist par hai ya nahi, aur kitna purana hai. Ye internet ke bina nahi chalta.</p>
+    </div>
+
+    <div class="card">
+      <h2>Site check ke sources</h2>
+      <div class="kv">
+        <div><span>DNS (Cloudflare 1.1.1.1)</span><b>Live hai ya nahi</b></div>
+        <div><span>Cloudflare 1.1.1.2 blocklist</span><b>Malware / phishing</b></div>
+        <div><span>OpenPhish public feed</span><b>Active phishing links</b></div>
+        <div><span>RDAP</span><b>Domain age + registrar</b></div>
+      </div>
+      <p class="fine" style="margin-top:10px">URLhaus (ab API key maangta hai), Google Safe Browsing, PhishTank aur VirusTotal bhi API key maangte hain, isliye app me nahi hain. Is check me sirf domain ka naam bahar jaata hai, na tumhara naam na koi personal data.</p>
     </div>
 
     <div class="card warn">
       <h2>Ye kya nahi kar sakta</h2>
       <ul class="ticks no">
-        <li>Ye koi guarantee nahi hai. "Saaf" result ka matlab sirf ye hai ki <b>domain ke naam me</b> koi red flag nahi mila, site ka content safe hai aisa nahi.</li>
-        <li>Live blocklist ya reputation database nahi hai. Koi site "kal report hui" wo ye nahi jaanta.</li>
+        <li>Ye koi guarantee nahi hai. "Saaf" result ka matlab sirf ye hai ki <b>domain ke naam me</b> koi red flag nahi mila aur koi public blocklist par hit nahi aaya. Site ka content safe hai, aisa nahi.</li>
+        <li>Blocklist sirf do public sources ki hai. Koi site kal report hui ho, to ye use nahi jaanta. Paid threat intel app me nahi hai.</li>
         <li>Page ke andar kya hai (form, OTP maangna, download) ye nahi padhta.</li>
         <li>Short link (bit.ly jaise) ke peeche ka asli address nahi kholta.</li>
-        <li>HTTPS hona safe hone ka proof nahi, phishing sites bhi free HTTPS le leti hain.</li>
+        <li>HTTPS hona safe hone ka proof nahi. Phishing sites bhi free HTTPS le leti hain.</li>
         <li>Brand list app ke andar fix hai. Naya brand add karne ke liye app update chahiye.</li>
         <li>Ye ek shuruaati filter hai, antivirus ya browser ka replacement nahi.</li>
       </ul>
@@ -105,10 +117,10 @@
     <div class="card">
       <h2>App</h2>
       <div class="kv">
-        <div><span>Version</span><b id="aboutVer">1.0.0</b></div>
+        <div><span>Version</span><b id="aboutVer">1.0.1</b></div>
         <div><span>Downloads</span><b id="aboutDl">…</b></div>
         <div><span>Brands in list</span><b id="aboutBrands">…</b></div>
-        <div><span>Kaam karta hai</span><b>Offline</b></div>
+        <div><span>Naam check</span><b>Offline</b></div>
       </div>
       <div class="btnrow">
         <button id="updateBtn" class="ghost" type="button">Update check karo</button>
@@ -119,14 +131,14 @@
 
     <div class="card">
       <h2>Privacy</h2>
-      <p class="fine">Na login, na analytics, na ads. Tumhare check kiye hue links kahin save nahi hote. Sirf "DNS check" dabane par domain ka naam ek public DNS resolver (Cloudflare/Google) ko jaata hai, wo optional hai.</p>
+      <p class="fine">Na login, na analytics, na ads. Tumhare check kiye hue links kahin save nahi hote. Naam ka check poora phone me hota hai. "Site check" dabane par hi domain ka naam Cloudflare, OpenPhish aur RDAP tak jaata hai.</p>
     </div>
 
-    <p class="made">Banaya Parth ke liye · <span id="footVer">v1.0.0</span></p>
+    <p class="made">Banaya Parth ke liye · <span id="footVer">v1.0.1</span></p>
   </section>
 
   <footer class="foot">
-    <span class="dot"></span> Sab kuch phone me hi chalta hai · koi data bahar nahi jaata
+    <span class="dot"></span> Naam check offline · site check optional (internet)
   </footer>
 </div>
 

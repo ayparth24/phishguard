@@ -2,7 +2,7 @@
 (function (global) {
   'use strict';
 
-  var APP_VERSION = '1.0.0';
+  var APP_VERSION = '1.0.1';
   var REPO = 'ayparth24/phishguard';
 
   /* ---------------- brand table (label, aliases, official domains) ---------------- */
@@ -334,7 +334,7 @@
       add(5, 'HTTPS nahi hai', 'Link <code>http://</code> se shuru hota hai, connection encrypt nahi hai. Login ya payment wale page par ye kabhi theek nahi.', 'url');
     }
     if (isIp(host)) {
-      add(30, 'Domain ki jagah IP address', '<code>' + host + '</code> ek IP hai. Asli companyyan naam se chalti hain, IP se nahi.', 'url');
+      add(30, 'Domain ki jagah IP address', '<code>' + host + '</code> ek IP hai. Asli companies apne naam se chalti hain, IP se nahi.', 'url');
     }
     if (out.userinfo) {
       add(26, 'Link me "@" wala trick', 'Ye asli host <code>' + host + '</code> hai, par link me pehle <code>' + out.userinfo + '@</code> likha hai taaki address me wahi dikhe jo wo chahte hain.', 'url');
@@ -358,12 +358,12 @@
     var scripts = scriptsIn(dec.unicode);
     var nonLatin = Object.keys(scripts).filter(function (k) { return k !== 'latin' && k !== 'fullwidth'; });
     if (dec.decoded) {
-      add(30, 'Punycode (xn--) domain', 'Ye <code>xn--</code> wala international domain hai. Screen par <code>' + esc(dec.unicode) + '</code> jaisa dikhta hai, dhyan se dekho, aksar asli letters nahi hote.', 'hidden');
+      add(30, 'Punycode (xn--) domain', 'Ye <code>xn--</code> wala international domain hai. Screen par <code>' + esc(dec.unicode) + '</code> jaisa dikhta hai. Dhyan se dekho, aksar letters asli nahi hote.', 'hidden');
       if (nonLatin.length && Object.keys(scripts).indexOf('latin') >= 0) {
-        add(15, 'Do script mila diye gaye', 'Isi naam me Latin aur ' + nonLatin.join('/') + ' letters dono hain, classic homograph trick.', 'hidden');
+        add(15, 'Do language ke letters mila diye', 'Isi naam me Latin aur ' + scriptName(nonLatin) + ' letters dono hain. Ye classic homograph trick hai.', 'hidden');
       }
       if (nonLatin.length && Object.keys(scripts).indexOf('latin') < 0) {
-        add(10, 'Poora naam non-Latin script me', 'Domain ' + nonLatin.join('/') + ' script me hai. Asli brand Latin me likhte hain.', 'hidden');
+        add(10, 'Poora naam non-Latin script me', 'Domain ' + scriptName(nonLatin) + ' script me hai. Asli brands Latin letters me likhte hain.', 'hidden');
       }
     }
 
@@ -384,7 +384,7 @@
     var tld = out.suffix || '';
     var badPts = BAD_TLD[tld];
     if (badPts) {
-      add(badPts, 'TLD <code>.' + esc(tld) + '</code> risky hai', 'Ye ending sasti aur anonymous registration ke liye jaani jaati hai, phishing me sabse zyada yahi use hoti hai.', 'tld');
+      add(badPts, 'TLD <code>.' + esc(tld) + '</code> risky hai', 'Is ending par domain bahut saste aur bina naam ke mil jaate hain, isliye phishing me sabse zyada yahi use hoti hai.', 'tld');
     }
 
     /* --- official domain check --- */
@@ -435,7 +435,7 @@
           if (hit === 'inside') {
             out.brand = BRANDS[b2].label;
             add(30, 'Brand ka naam domain me ghusaya gaya',
-              '<code>' + esc(out.sld) + '</code> me ' + BRANDS[b2].label + ' ka naam hai, par ye unka domain nahi. Asli domain: <code>' + esc(BRANDS[b2].domains[0]) + '</code>.', 'brand');
+              '<code>' + esc(out.sld) + '</code> me ' + BRANDS[b2].label + ' ka naam hai, par ye unka domain nahi. Asli domain sirf <code>' + esc(BRANDS[b2].domains[0]) + '</code> hai.', 'brand');
             break;
           }
           if (hit === 'exact') {
@@ -480,7 +480,7 @@
         } else if (bestD === 2) {
           out.brand = bestB.label;
           add(18, 'Do letter ka farq, ' + bestB.label + ' jaisa',
-            '<code>' + esc(out.sld) + '</code> kareeb hai <code>' + bestB.keys[0] + '</code> ke. Confirm karo ki asli site yahi hai.', 'brand');
+            '<code>' + esc(out.sld) + '</code> aur <code>' + bestB.keys[0] + '</code> me do character ka farq hai. Confirm karo ki asli site yahi hai.', 'brand');
         }
       }
     }
@@ -510,7 +510,7 @@
       var hyphens = (out.sld.match(/-/g) || []).length;
       if (hyphens >= 2) add(10, 'Bahut hyphens', '<code>' + esc(out.sld) + '</code> me ' + hyphens + ' hyphens hain, asli brands aise naam nahi rakhte.', 'shape');
       else if (hyphens === 1) add(3, 'Hyphen wala naam', 'Asli brands ke domains me hyphen kam milta hai.', 'shape');
-      if (/\d/.test(out.sld) && !official) add(5, 'Domain me number', '<code>' + esc(out.sld) + '</code> me digits hain, aksar fake sites me.', 'shape');
+      if (/\d/.test(out.sld) && !official) add(5, 'Domain me number', '<code>' + esc(out.sld) + '</code> me digits hain. Fake sites me aksar digits milte hain.', 'shape');
       if (out.sld.length > 28) add(8, 'Bahut lamba naam', 'Domain ka naam ' + out.sld.length + ' characters ka hai.', 'shape');
       if (entropyish(out.sld)) add(8, 'Random jaisa naam', '<code>' + esc(out.sld) + '</code> me vowels hi nahi, machine-generated naam lagta hai.', 'shape');
     }
@@ -556,6 +556,11 @@
     else out.verdict = { key: 'green', label: 'Saaf dikh raha hai', color: 'var(--neon)', sub: 'Domain ke naam me koi badi red flag nahi mili. Ye safety ki guarantee nahi hai.' };
 
     return out;
+  }
+
+  function scriptName(list) {
+    var map = { cyrillic: 'Cyrillic', greek: 'Greek', devanagari: 'Devanagari', arabic: 'Arabic', fullwidth: 'full-width', other: 'doosri script ke' };
+    return list.map(function (k) { return map[k] || k; }).join('/');
   }
 
   function esc(s) {
@@ -695,9 +700,9 @@
     if (r.unicodeHost && r.unicodeHost !== r.host) html += '<div><span>Screen par</span><b>' + esc(r.unicodeHost) + '</b></div>';
     html += '<div><span>Brand</span><b>' + esc(r.brand || 'koi match nahi') + '</b></div>';
     html += '</div><div class="btnrow">' +
-      '<button class="ghost smallbtn" id="dnsBtn" type="button">DNS check (internet)</button>' +
+      '<button class="ghost smallbtn primary-live" id="liveBtn" type="button">Site check karo (internet)</button>' +
       '<button class="ghost smallbtn" id="copyBtn" type="button">Report copy</button>' +
-      '</div><div id="dnsOut"></div></div>';
+      '</div><div id="liveOut"></div></div>';
 
     box.innerHTML = html;
 
@@ -708,7 +713,7 @@
         '\n\nhttps://github.com/' + REPO;
       copy(txt, this);
     });
-    $('#dnsBtn').addEventListener('click', function () { dnsCheck(r.host, $('#dnsOut'), this); });
+    $('#liveBtn').addEventListener('click', function () { siteCheck(r.host, r.registrable || r.host, $('#liveOut'), this); });
   }
 
   function copy(txt, btn) {
@@ -724,30 +729,117 @@
     document.body.removeChild(ta);
   }
 
-  /* ---------------- optional live DNS check ---------------- */
-  function dnsCheck(host, out, btn) {
-    out.innerHTML = '<div class="dnsbox">DNS poochh raha hoon…</div>';
-    btn.disabled = true;
-    var url = 'https://cloudflare-dns.com/dns-query?name=' + encodeURIComponent(host) + '&type=A';
-    var timer = setTimeout(function () { out.innerHTML = '<div class="dnsbox">Time out, internet check nahi ho paya.</div>'; btn.disabled = false; }, 8000);
-    fetch(url, { headers: { accept: 'application/dns-json' } })
+  /* ---------------- live site check (opt-in, needs internet) ---------------- */
+  var feedCache = null;
+
+  function doh(host, name, type, ms) {
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { ctrl.abort(); }, ms || 7000);
+    return fetch('https://' + host + '/dns-query?name=' + encodeURIComponent(name) + '&type=' + (type || 'A'),
+      { headers: { accept: 'application/dns-json' }, signal: ctrl.signal })
       .then(function (r) { return r.json(); })
-      .then(function (j) {
-        clearTimeout(timer); btn.disabled = false;
-        var ans = (j.Answer || []).filter(function (a) { return a.type === 1; });
-        if (ans.length) {
-          out.innerHTML = '<div class="dnsbox"><span class="ok">Domain resolve ho raha hai</span>, IP: <b>' +
-            esc(ans.slice(0, 3).map(function (a) { return a.data; }).join(', ')) + '</b><br>' +
-            'Matlab ye domain abhi live hai. Isse ye safe nahi hota, phishing sites bhi live hoti hain.</div>';
-        } else {
-          out.innerHTML = '<div class="dnsbox"><span class="bad">Domain resolve nahi ho raha</span>, abhi koi A record nahi mila. ' +
-            'Naye phishing domains aksar aise hi hote hain (ya site band ho chuki hai).</div>';
-        }
-      })
-      .catch(function () {
-        clearTimeout(timer); btn.disabled = false;
-        out.innerHTML = '<div class="dnsbox">DNS check nahi ho paya (internet ya resolver block). Baaki analysis offline hi chalta hai.</div>';
+      .then(function (j) { clearTimeout(timer); return j; }, function (e) { clearTimeout(timer); throw e; });
+  }
+
+  function answersOf(j) { return (j && j.Answer) ? j.Answer : []; }
+  function isBlocked(j) {
+    return answersOf(j).some(function (a) {
+      return a.data === '0.0.0.0' || a.data === '::' || a.data === '::1';
+    });
+  }
+
+  function openPhish() {
+    if (feedCache) return Promise.resolve(feedCache);
+    return fetch('https://raw.githubusercontent.com/openphish/public_feed/refs/heads/main/feed.txt')
+      .then(function (r) { if (!r.ok) throw new Error('feed ' + r.status); return r.text(); })
+      .then(function (t) {
+        var set = {};
+        t.split('\n').forEach(function (line) {
+          line = line.trim();
+          if (!line) return;
+          try { set[new URL(line).hostname.toLowerCase()] = 1; } catch (e) {}
+        });
+        feedCache = set;
+        return set;
       });
+  }
+
+  function rdapLookup(domain) {
+    return fetch('https://rdap.org/domain/' + encodeURIComponent(domain))
+      .then(function (r) {
+        if (r.status === 404) return null;
+        if (!r.ok) throw new Error('rdap ' + r.status);
+        return r.json();
+      })
+      .then(function (j) {
+        if (!j) return null;
+        var reg = null, registrar = null;
+        (j.events || []).forEach(function (e) { if (e.eventAction === 'registration') reg = e.eventDate; });
+        (j.entities || []).forEach(function (en) {
+          if (registrar || (en.roles || []).indexOf('registrar') < 0) return;
+          var v = en.vcardArray && en.vcardArray[1];
+          if (v) v.forEach(function (f) { if (f[0] === 'fn') registrar = f[3]; });
+        });
+        return { registered: reg, registrar: registrar };
+      });
+  }
+
+  function siteCheck(host, registrable, out, btn) {
+    btn.disabled = true;
+    out.innerHTML = '<div class="dnsbox">Public sources se poochh raha hoon: DNS, Cloudflare blocklist, OpenPhish, RDAP…</div>';
+    var R = {}, hard = false, soft = false;
+
+    var p1 = doh('cloudflare-dns.com', host, 'A').then(function (j) {
+      var ips = answersOf(j).map(function (a) { return a.data; }).filter(function (d) { return d !== '0.0.0.0'; });
+      if (ips.length) R.resolve = { s: 'ok', k: 'Domain live hai', v: ips[0] + (ips.length > 1 ? ' +' + (ips.length - 1) : '') };
+      else { R.resolve = { s: 'warn', k: 'Domain resolve nahi ho raha', v: 'koi A record nahi' }; soft = true; }
+    }).catch(function () { R.resolve = { s: 'na', k: 'DNS check fail hua', v: 'internet dekh lo' }; });
+
+    var p2 = doh('security.cloudflare-dns.com', host, 'A').then(function (j) {
+      if (isBlocked(j)) { hard = true; R.block = { s: 'bad', k: 'Cloudflare blocklist par hai', v: 'malware/phishing' }; }
+      else R.block = { s: 'ok', k: 'Cloudflare blocklist par nahi', v: '1.1.1.2' };
+    }).catch(function () { R.block = { s: 'na', k: 'Blocklist check fail hua', v: '' }; });
+
+    var p3 = openPhish().then(function (set) {
+      var hit = set[host] || set[registrable];
+      var n = Object.keys(set).length;
+      if (hit) { hard = true; R.feed = { s: 'bad', k: 'OpenPhish phishing feed me hai', v: 'active link' }; }
+      else R.feed = { s: 'ok', k: 'OpenPhish feed me nahi mila', v: n + ' active links' };
+    }).catch(function () { R.feed = { s: 'na', k: 'OpenPhish feed nahi khula', v: 'CORS/network' }; });
+
+    var p4 = rdapLookup(registrable).then(function (d) {
+      if (!d || !d.registered) { R.age = { s: 'na', k: 'Domain age nahi mila', v: 'RDAP me entry nahi' }; return; }
+      var t = new Date(d.registered).getTime();
+      var days = Math.floor((Date.now() - t) / 86400000);
+      var label = days < 1 ? 'aaj register hua' : (days < 60 ? days + ' din purana' : (Math.floor(days / 365) >= 1 ? Math.floor(days / 365) + ' saal purana' : days + ' din purana'));
+      var dateStr = new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+      if (days < 30) soft = true;
+      R.age = { s: days < 30 ? 'warn' : 'ok', k: label.charAt(0).toUpperCase() + label.slice(1), v: dateStr + (d.registrar ? ' · ' + d.registrar.split(',')[0].replace(/\s+(Inc\.?|LLC|Ltd\.?|Limited|Corporation|Corp\.?|GmbH|S\.A\.|B\.V\.|Pty.*)$/i, '') : '') };
+    }).catch(function () { R.age = { s: 'na', k: 'Domain age check fail hua', v: 'is TLD ka RDAP nahi khula' }; });
+
+    Promise.all([p1, p2, p3, p4]).then(function () {
+      btn.disabled = false;
+      var order = ['resolve', 'block', 'feed', 'age'];
+      var icon = { ok: '✓', warn: '!', bad: '✕', na: '?' };
+      var html = '<div class="livebox">';
+      order.forEach(function (k) {
+        var r = R[k];
+        if (!r) return;
+        html += '<div class="lrow ' + r.s + '"><span class="lic">' + icon[r.s] + '</span>' +
+          '<span class="lk">' + esc(r.k) + '</span><span class="lv">' + esc(r.v) + '</span></div>';
+      });
+      if (hard) {
+        html += '<div class="lsum bad">Ye domain public phishing/malware blocklist par hai. Link mat kholo, login ya payment mat karo.</div>';
+      } else if (soft) {
+        html += '<div class="lsum warn">Koi blocklist hit nahi mila, par signal theek nahi hai (domain naya hai ya live nahi). Dhyan se chalo.</div>';
+      } else {
+        html += '<div class="lsum ok">Koi public blocklist par nahi mila aur domain purana hai. Ye safety ka proof nahi, sirf ek achha signal hai.</div>';
+      }
+      html += '<p class="fine lsrc">Sources: Cloudflare 1.1.1.2 blocklist, OpenPhish public feed, RDAP. ' +
+        'URLhaus, Google Safe Browsing, PhishTank aur VirusTotal API key maangte hain, isliye app me nahi hain. ' +
+        'Is check me sirf domain ka naam bahar jaata hai.</p></div>';
+      out.innerHTML = html;
+    });
   }
 
   /* ---------------- batch ---------------- */
